@@ -12,6 +12,7 @@ try {
       if (!(await c.query("select to_regclass('invitations') as t")).rows[0].t)
         await c.query(readFileSync("auth.sql", "utf8"));
       await c.query("alter table invitations add column if not exists reusable boolean not null default false");
+      await c.query("alter table invitations add column if not exists sealed_code text");
       await c.query("update invitations set invalidated=now() where not reusable and used_at is not null and invalidated is null");
       await c.query("create unique index if not exists member_current_code on invitations(member) where invalidated is null");
       const digest = process.env.INITIAL_INVITE_DIGEST;

@@ -153,6 +153,8 @@ type Row = {
   seen: string;
   created: string;
   expires: string;
+  days: number;
+  code?: string;
   event: string;
   status: string;
 };
@@ -179,9 +181,13 @@ export function Admin({ back }: { back: () => void }) {
     [busy, wait] = useState(false),
     [name, type] = useState(""),
     [copied, copy] = useState(false);
+  const activeTab = useRef(tab);
+  activeTab.current = tab;
   async function refresh() {
+    const requested = activeTab.current;
     try {
-      set(await requestJson<Data>("/api/admin"));
+      const result = await requestJson<Data>(requested===1?"/api/admin?codes=1":"/api/admin");
+      if (activeTab.current===requested) set(result);
     } catch {
       err("Panel yüklənmədi");
     }
@@ -190,7 +196,7 @@ export function Admin({ back }: { back: () => void }) {
     void refresh();
     const t = setInterval(refresh, 20000);
     return () => clearInterval(t);
-  }, []);
+  }, [tab]);
   async function act(action: string, id?: number, target?: number) {
     if (busy) return;
     const title = action === "edit" ? prompt("Ad və soyad", who(id!)) : name;
@@ -358,6 +364,16 @@ export function Admin({ back }: { back: () => void }) {
                     </p>
                   ) : (
                     <>
+                      {tab === 1 && r.status === "Aktiv" && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-blue-50 p-4 text-blue-800">
+                          {r.code ? <button type="button" className="flex items-center gap-3 font-mono text-2xl font-bold tracking-widest" aria-label={r.code+" kodunu kopyala"} onClick={async()=>{
+                            try {await navigator.clipboard.writeText(r.code!); copy(true); window.setTimeout(()=>copy(false),1600)}
+                            catch {err("Kodu əl ilə kopyalayın.")}
+                          }}>{r.code}<Copy size={17}/></button> :
+                          <span>Kod növbəti girişdən sonra görünəcək.</span>}
+                          <strong>{r.days} gün qalıb</strong>
+                        </div>
+                      )}
                       <p className="break-all">
                         {tab === 1
                           ? r.status
@@ -390,10 +406,11 @@ export function Admin({ back }: { back: () => void }) {
             </div>
           </>
         )}
+        {copied && !code && tab===1 && <p role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-blue-700 px-5 py-3 text-white">Kod kopyalandı</p>}
         {code && (
           <div className="fixed inset-0 grid place-items-center bg-slate-950/40 p-4">
             <div role="dialog" className={card + "text-center"}>
-              Bu kod yalnız indi göstərilir. 365 gün ərzində başqa telefondan da daxil ola bilərsiniz.
+              Bu kodu “Kodlar” bölməsində yenidən görə bilərsiniz. Kod 365 gün qüvvədədir.
               <b className="my-6 block text-4xl tracking-widest">{code}</b>
               <button
                 className={primary}

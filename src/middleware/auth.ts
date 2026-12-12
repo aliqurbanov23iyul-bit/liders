@@ -1,4 +1,7 @@
 import {
+  createCipheriv,
+  createDecipheriv,
+  hkdfSync,
   randomBytes,
   randomInt,
   randomUUID,
@@ -20,6 +23,21 @@ const secret = process.env.AUTH_SECRET;
 if (!secret || secret.length < 32) throw Error("AUTH_SECRET tələb olunur");
 const keyed = (s: string) =>
   createHmac("sha256", secret!).update(s).digest("hex");
+const codeKey = Buffer.from(hkdfSync("sha256", secret, "lider-s", "invite-display-v1", 32));
+function seal(code: string, member: number) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", codeKey, iv);
+  cipher.setAAD(Buffer.from(member + ":" + keyed(code)));
+  const body = Buffer.concat([cipher.update(code, "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64");
+}
+function reveal(value: string, member: number, digest: string) {
+  const data = Buffer.from(value, "base64");
+  const cipher = createDecipheriv("aes-256-gcm", codeKey, data.subarray(0,12));
+  cipher.setAuthTag(data.subarray(12,28));
+  cipher.setAAD(Buffer.from(member + ":" + digest));
+  return Buffer.concat([cipher.update(data.subarray(28)), cipher.final()]).toString("utf8");
+}
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 export const origin = process.env.APP_ORIGIN || "http://127.0.0.1:3000";
 const secure = origin.startsWith("https://");
@@ -91,8 +109,8 @@ export async function issue(c: PoolClient, a: number, m: number) {
     if (
       (
         await c.query(
-          "insert into invitations(member,digest,expires,reusable) values($1,$2,now()+interval '365 days',true) on conflict(digest) do nothing",
-          [m, keyed(code)],
+          "insert into invitations(member,digest,expires,reusable,sealed_code) values($1,$2,now()+interval '365 days',true,$3) on conflict(digest) do nothing",
+          [m, keyed(code), seal(code,m)],
         )
       ).rowCount
     ) {
@@ -177,8 +195,8 @@ export function install(app: Express) {
           !m ||
           !(
             await c.query(
-              "update invitations set used_at=now() where digest=$1 and (reusable or used_at is null) and invalidated is null and expires>clock_timestamp()",
-              [h],
+              "update invitations set used_at=now(),sealed_code=case when reusable then $2 else null end where digest=$1 and (reusable or used_at is null) and invalidated is null and expires>clock_timestamp()",
+              [h,seal(code,m)],
             )
           ).rowCount
         )
@@ -241,9 +259,13 @@ export function install(app: Express) {
         members: await rows(
           "select id,name,active,access_role,(select max(seen) from sessions where member=m.id) seen from musicians m where access_role is not null order by id",
         ),
-        invites: await rows(
-          "select id,member,created,expires,case when invalidated is not null then 'Ləğv edildi' when expires<=now() then 'Vaxtı bitdi' else 'Aktiv' end status from invitations order by id desc",
-        ),
+        invites: (await rows(
+          "select id,member,created,expires,digest,sealed_code,ceil(extract(epoch from (expires-now()))/86400)::int as days,case when invalidated is not null then 'Ləğv edildi' when expires<=now() then 'Vaxtı bitdi' else 'Aktiv' end status from invitations order by id desc",
+        )).map(({digest,sealed_code,...item})=>({
+          ...item,
+          code: r.query.codes==="1" && item.status==="Aktiv" && sealed_code
+            ? reveal(sealed_code,item.member,digest) : undefined
+        })),
         sessions: await rows(
           "select id,member,device,created,seen,expires from sessions where revoked is null and expires>now() order by seen desc",
         ),
