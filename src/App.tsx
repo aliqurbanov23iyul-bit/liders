@@ -1,4 +1,4 @@
-import { Login, logout } from "./Access";
+import { Admin, Login, logout } from "./Access";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { AlertCircle, RefreshCw, WifiOff } from "lucide-react";
@@ -111,6 +111,28 @@ export default function App() {
   // Real-time WebSocket synchronization with auto-reconnect
   useEffect(() => {
     if (!currentMusician) return;
+    if (import.meta.env.PROD && location.protocol === "https:") {
+      let stopped=false, pending=false;
+      let latest=notifications[0]?.id ?? 0;
+      const timer=window.setInterval(async()=>{
+        if(document.hidden||pending)return;
+        pending=true;
+        try{
+          const data=await fetchBootstrap();
+          if(stopped)return;
+          const fresh=data.notifications[0];
+          if(fresh&&fresh.id>latest&&!fresh.isRead){
+            setLiveBanner(fresh);playNotificationChime();
+            if(bannerTimerRef.current)window.clearTimeout(bannerTimerRef.current);
+            bannerTimerRef.current=window.setTimeout(()=>setLiveBanner(null),5000);
+          }
+          latest=fresh?.id??latest;
+          setBookings(data.bookings);setNotifications(data.notifications);setActivities(data.activities);
+          setDetailsBooking(prev=>prev?data.bookings.find(b=>b.id===prev.id)??null:null);
+        }catch{}finally{pending=false}
+      },15000);
+      return ()=>{stopped=true;window.clearInterval(timer)};
+    }
     let ws: WebSocket | null = null;
     let reconnectTimer: number | null = null;
     let closed = false;
@@ -285,6 +307,8 @@ export default function App() {
   };
 
   if (!currentMusician) return loading ? <LiderSMark /> : <Login />;
+  if (currentMusician.accessRole === "admin" && location.hash === "#admin")
+    return <Admin back={() => { location.hash = ""; location.reload(); }} />;
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-dvh bg-[#F7F9FC] text-[#0D1B36]">

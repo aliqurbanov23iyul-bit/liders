@@ -1,4 +1,4 @@
-import { formatDateShortAz, isValidDateStr, isValidTime24 } from './dateAz';
+import { formatDateShortAz, isValidDateStr, isValidTime24 } from './dateAz.ts';
 
 export type BookingStatus = 'confirmed' | 'cancelled';
 export type BookingAction = 'created' | 'updated' | 'cancelled';
@@ -143,3 +143,4 @@ export function filterBookingsForView<T extends MinimalBooking>(
     return b.weddingDate.localeCompare(a.weddingDate);
   });
 }
+

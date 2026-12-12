@@ -8,8 +8,8 @@ import {
 import type { PoolClient } from "pg";
 import type { Express, Request, Response, RequestHandler } from "express";
 import type { IncomingMessage } from "node:http";
-import { createPool } from "../db/index";
-import type { musicians } from "../db/schema";
+import { createPool } from "../db/index.ts";
+import type { musicians } from "../db/schema.ts";
 export type MusicianRecord = typeof musicians.$inferSelect;
 export interface AuthRequest extends Request {
   musician?: MusicianRecord;
@@ -83,7 +83,7 @@ export async function add(
 }
 export async function issue(c: PoolClient, a: number, m: number) {
   await c.query(
-    "update invitations set invalidated=now() where member=$1 and used_at is null and invalidated is null",
+    "update invitations set invalidated=now() where member=$1  and invalidated is null",
     [m],
   );
   for (let i = 0; i < 20; i++) {
@@ -91,12 +91,12 @@ export async function issue(c: PoolClient, a: number, m: number) {
     if (
       (
         await c.query(
-          "insert into invitations(member,digest,expires) values($1,$2,now()+interval '15 minutes') on conflict(digest) do nothing",
+          "insert into invitations(member,digest,expires,reusable) values($1,$2,now()+interval '365 days',true) on conflict(digest) do nothing",
           [m, keyed(code)],
         )
       ).rowCount
     ) {
-      await log(c, a, m, "Dəvət yaradıldı");
+      await log(c, a, m, "Kod yaradıldı");
       return code;
     }
   }
@@ -154,7 +154,7 @@ export function install(app: Express) {
         await c.query("delete from attempts where until_at<=now()");
         for (const [b, max] of [
           ["global", 40],
-          [keyed("ip" + r.ip), 6],
+          [keyed("ip" + (process.env.VERCEL ? r.headers["x-vercel-forwarded-for"] || r.ip : r.ip)), 6],
         ] as const) {
           const n = (
             await c.query(
@@ -177,7 +177,7 @@ export function install(app: Express) {
           !m ||
           !(
             await c.query(
-              "update invitations set used_at=now() where digest=$1 and used_at is null and invalidated is null and expires>clock_timestamp()",
+              "update invitations set used_at=now() where digest=$1 and (reusable or used_at is null) and invalidated is null and expires>clock_timestamp()",
               [h],
             )
           ).rowCount
@@ -187,11 +187,11 @@ export function install(app: Express) {
           "insert into sessions(member,digest,device,expires) values($1,$2,$3,now()+interval '8760 hours')",
           [m, digest(t), r.headers["user-agent"]?.slice(0, 180)],
         );
-        await log(c, m, m, "Dəvət istifadə edildi");
+        await log(c, m, m, "Kod istifadə edildi");
         await log(c, m, m, "Sistemə giriş");
         await c.query("update attempts set n=n-1 where bucket in ($1,$2)", [
           "global",
-          keyed("ip" + r.ip),
+          keyed("ip" + (process.env.VERCEL ? r.headers["x-vercel-forwarded-for"] || r.ip : r.ip)),
         ]);
         return 200;
       });
@@ -242,7 +242,7 @@ export function install(app: Express) {
           "select id,name,active,access_role,(select max(seen) from sessions where member=m.id) seen from musicians m where access_role is not null order by id",
         ),
         invites: await rows(
-          "select id,member,created,expires,case when used_at is not null then 'İstifadə edildi' when invalidated is not null then 'Ləğv edildi' when expires<=now() then 'Vaxtı bitdi' else 'Gözləyir' end status from invitations order by id desc",
+          "select id,member,created,expires,case when invalidated is not null then 'Ləğv edildi' when expires<=now() then 'Vaxtı bitdi' else 'Aktiv' end status from invitations order by id desc",
         ),
         sessions: await rows(
           "select id,member,device,created,seen,expires from sessions where revoked is null and expires>now() order by seen desc",
@@ -290,17 +290,17 @@ export function install(app: Express) {
               [id],
             );
             await c.query(
-              "update invitations set invalidated=now() where member=$1 and used_at is null and invalidated is null",
+              "update invitations set invalidated=now() where member=$1  and invalidated is null",
               [id],
             );
           }
           event = m.active ? "Hesab deaktiv edildi" : "Hesab aktiv edildi";
         } else if (action === "invalidate" && Number.isInteger(target)) {
           await c.query(
-            "update invitations set invalidated=now() where member=$1 and id=$2 and used_at is null",
+            "update invitations set invalidated=now() where member=$1 and id=$2 ",
             [id, target],
           );
-          event = "Dəvət ləğv edildi";
+          event = "Kod ləğv edildi";
         } else if (
           action === "all" ||
           (action === "revoke" && Number.isInteger(target))
@@ -320,3 +320,4 @@ export function install(app: Express) {
     }),
   );
 }
+

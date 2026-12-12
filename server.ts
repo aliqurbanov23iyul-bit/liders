@@ -38,6 +38,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+export default app;
 app.disable("x-powered-by");
 app.use(express.json({ limit: "256kb" }));
 
@@ -65,7 +66,7 @@ async function eachSocket(send?: (w: WebSocket, id: number) => void) {
     else if (w.readyState === 1) send?.(w, u.id);
   }
 }
-setInterval(() => void eachSocket(), 5000);
+if (!process.env.VERCEL) setInterval(() => void eachSocket(), 5000);
 function broadcastBookingChange(payload: {
   action: BookingAction;
   booking: BookingDTO;
@@ -337,7 +338,7 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
+if (!process.env.VERCEL) startServer().catch((err) => {
   console.error("Failed to start server:", err);
   process.exit(1);
 });

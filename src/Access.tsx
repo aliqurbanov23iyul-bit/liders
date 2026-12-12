@@ -20,7 +20,7 @@ const post = (path: string, data = {}) =>
 export const logout = () => {
   if (
     confirm(
-      "Hesabdan çıxmaq üçün növbəti girişdə yeni kod lazım olacaq. Davam edirsiniz?",
+      "Hesabdan çıxmaq istəyirsiniz?",
     )
   )
     post("logout")
@@ -80,7 +80,7 @@ export function Login() {
           {phase === 2 ? "Giriş uğurludur" : "Xoş gəlmisiniz"}
         </h1>
         <p className="mt-3 text-sm text-slate-500">
-          Sizə verilən 6 rəqəmli dəvət kodunu daxil edin.
+          Sizə verilən 6 rəqəmli giriş kodunu daxil edin.
         </p>
         <div className="my-7 grid grid-cols-6 gap-1.5 sm:gap-3">
           {digits.map((v, i) => (
@@ -224,7 +224,7 @@ export function Admin({ back }: { back: () => void }) {
   }
   const who = (id: number) =>
     data?.members.find((m) => m.id === id)?.name || "Arxiv";
-  const tabs = ["Üzvlər", "Dəvətlər", "Sessiyalar", "Tarixçə"];
+  const tabs = ["Üzvlər", "Kodlar", "Sessiyalar", "Tarixçə"];
   const icons = [Users, KeyRound, Monitor, History];
   const button = (label: string, a: string, id: number, t?: number) => (
     <button className={btn} disabled={busy} onClick={() => act(a, id, t)}>
@@ -257,7 +257,7 @@ export function Admin({ back }: { back: () => void }) {
                 "Bütün üzvlər",
                 "Aktiv üzvlər",
                 "Açıq sessiyalar",
-                "Gözləyən dəvətlər",
+                "Aktiv kodlar",
               ].map((l, i) => (
                 <div
                   key={l}
@@ -270,7 +270,7 @@ export function Admin({ back }: { back: () => void }) {
                         data.members.length,
                         data.members.filter((m) => m.active).length,
                         data.sessions.length,
-                        data.invites.filter((v) => v.status === "Gözləyir")
+                        data.invites.filter((v) => v.status === "Aktiv")
                           .length,
                       ][i]
                     }
@@ -337,7 +337,7 @@ export function Admin({ back }: { back: () => void }) {
                           : "Musiqiçi"}{" "}
                         · {r.active ? "Aktiv" : "Deaktiv"} ·{" "}
                         {data.invites.find((v) => v.member === r.id)?.status ||
-                          "Dəvət yoxdur"}
+                          "Kod yoxdur"}
                       </p>
                       <p>Son fəaliyyət · {date(r.seen)}</p>
                       <div className="flex flex-wrap gap-2">
@@ -373,7 +373,7 @@ export function Admin({ back }: { back: () => void }) {
                           button("Bağla", "revoke", r.member, r.id)
                         ) : (
                           <>
-                            {r.status === "Gözləyir" &&
+                            {r.status === "Aktiv" &&
                               button("Ləğv et", "invalidate", r.member, r.id)}
                             {data.members.some(
                               (m) => m.id === r.member && m.active,
@@ -393,7 +393,7 @@ export function Admin({ back }: { back: () => void }) {
         {code && (
           <div className="fixed inset-0 grid place-items-center bg-slate-950/40 p-4">
             <div role="dialog" className={card + "text-center"}>
-              Bu kod yalnız indi göstərilir və 15 dəqiqə qüvvədədir.
+              Bu kod yalnız indi göstərilir. 365 gün ərzində başqa telefondan da daxil ola bilərsiniz.
               <b className="my-6 block text-4xl tracking-widest">{code}</b>
               <button
                 className={primary}

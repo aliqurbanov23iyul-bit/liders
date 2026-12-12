@@ -14,7 +14,7 @@ export const createPool = () => {
       user: process.env["SQL_USER"],
       password: process.env["SQL_PASSWORD"],
       database: process.env["SQL_DB_NAME"],
-      connectionString: process.env.DATABASE_URL?.replace(
+      connectionString: (process.env.DATABASE_URL || process.env.DATABASE_URL_DATABASE_URL)?.replace(
         "sslmode=require",
         "sslmode=verify-full",
       ),

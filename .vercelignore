@@ -1,0 +1,8 @@
+.local
+.env*
+*.zip
+dev-dist
+dist
+.aistudio
+firebase-applet-config.json
+bun.lock
