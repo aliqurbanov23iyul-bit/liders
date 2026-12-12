@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="liders-bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E5EFF" />
+      <stop offset="55%" stop-color="#1342B8" />
+      <stop offset="100%" stop-color="#0B2249" />
+    </linearGradient>
+    <linearGradient id="liders-sheen" x1="256" y1="0" x2="256" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#liders-bg)" />
+  <rect width="512" height="512" rx="116" fill="url(#liders-sheen)" />
+
+  <!-- Subtle harmonic staff arc -->
+  <path
+    d="M112 374C168 394 268 396 392 356"
+    stroke="#9EC2FF"
+    stroke-opacity="0.35"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+
+  <!-- Architectural L stem -->
+  <path
+    d="M148 138V336C148 349.255 158.745 360 172 360H250"
+    stroke="#FFFFFF"
+    stroke-width="34"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Flowing S + musical clef ribbon -->
+  <path
+    d="M342 162C342 135 314 120 282 126C250 132 232 156 238 184C244 212 276 226 306 242C338 258 362 280 356 314C350 346 318 364 278 360"
+    stroke="#FFFFFF"
+    stroke-width="34"
+    stroke-linecap="round"
+  />
+
+  <!-- Musical notehead accent completing the L-S crest -->
+  <circle cx="352" cy="148" r="18" fill="#8CC0FF" />
+</svg>

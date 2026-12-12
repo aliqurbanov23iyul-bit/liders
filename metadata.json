@@ -1,0 +1,6 @@
+{
+  "name": "Lider S Ansamblı",
+  "description": "Lider S Ansamblı musiqiçiləri üçün daxili toy sifarişləri, təqvim və real vaxt bildiriş sistemi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
