@@ -140,11 +140,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#0D1B36]/[0.06] pb-3 text-xs text-[#526480]">
             <div className="flex items-center gap-4">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#129A63]" />
+                <span className="h-3 w-3 rounded-sm border border-rose-300 bg-rose-100" />
                 Boş tarix
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#D93848]" />
+                <span className="h-3 w-3 rounded-sm bg-emerald-600" />
                 Sifariş var
               </span>
             </div>
@@ -212,40 +212,23 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       className={`relative flex min-h-[50px] flex-col items-center justify-center rounded-2xl text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[#1E5EFF] sm:min-h-[56px] ${
                         !cell.isCurrentMonth
                           ? 'text-[#9AA8BE] hover:bg-[#F7F9FC]'
-                          : isSelected
-                            ? 'text-white'
-                            : isBooked
-                              ? 'bg-[#FDEEEF]/75 font-semibold text-[#8E1F2D] hover:bg-[#FDEEEF]'
-                              : isToday
-                                ? 'bg-[#EBF2FF] font-bold text-[#1E5EFF]'
-                                : 'font-medium text-[#0D1B36] hover:bg-[#F4F7FC]'
+                          : isBooked
+                            ? 'bg-emerald-600 font-bold text-white hover:bg-emerald-700'
+                            : 'border border-rose-200 bg-rose-50 font-semibold text-rose-800 hover:bg-rose-100'
+                      } ${isToday ? 'underline underline-offset-4' : ''
                       }`}
                     >
                       {isSelected && (
                         <motion.span
                           layoutId="calendar-selected-day"
                           transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                          className="absolute inset-0 rounded-2xl bg-[#1E5EFF] shadow-[0_6px_16px_rgba(30,94,255,0.28)]"
+                          className="absolute inset-0 rounded-2xl ring-2 ring-blue-600 ring-offset-1"
                         />
                       )}
 
                       <span className="relative z-10 font-display text-[15px] leading-none">
                         {cell.day}
                       </span>
-
-                      {cell.isCurrentMonth && (
-                        <span
-                          className={`relative z-10 mt-1.5 h-1.5 w-1.5 rounded-full ${
-                            isSelected
-                              ? isBooked
-                                ? 'bg-[#FFD1D6]'
-                                : 'bg-[#A7F3D0]'
-                              : isBooked
-                                ? 'bg-[#D93848]'
-                                : 'bg-[#129A63]'
-                          }`}
-                        />
-                      )}
                     </motion.button>
                   );
                 })}
@@ -268,7 +251,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span
                   className={`font-semibold ${
-                    selectedBooking ? 'text-[#C42B3B]' : 'text-[#0F7B4E]'
+                    selectedBooking ? 'text-[#05734A]' : 'text-[#BB243B]'
                   }`}
                 >
                   {selectedBooking ? 'Rezerv edilmiş tarix' : 'Boş tarix'}
@@ -286,9 +269,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
               {selectedBooking ? (
                 <div className="mt-4 space-y-4">
-                  <div className="rounded-2xl bg-[#FDEEEF]/65 p-4">
+                  <div className="rounded-2xl bg-emerald-50 p-4">
                     <div className="flex items-start gap-2.5">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C42B3B]" />
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#05734A]" />
                       <div>
                         <p className="font-display text-lg font-bold text-[#0D1B36]">
                           {selectedBooking.venue}
@@ -339,7 +322,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 </div>
               ) : (
                 <div className="mt-4 space-y-4">
-                  <div className="rounded-2xl bg-[#EAF8F1]/80 p-4">
+                  <div className="rounded-2xl bg-rose-50 p-4">
                     <p className="text-sm font-semibold text-[#0D1B36]">
                       Bu tarix ansambl üçün uyğundur
                     </p>
